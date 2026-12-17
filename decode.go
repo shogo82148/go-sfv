@@ -428,7 +428,7 @@ func (s *decodeState) decodeIntegerOrDecimal() (Value, error) {
 	if s.peek() != '.' {
 		// it is an Integer
 		if neg {
-			num *= -1
+			num = -num
 		}
 		return num, nil
 	}
@@ -440,20 +440,19 @@ func (s *decodeState) decodeIntegerOrDecimal() (Value, error) {
 		return nil, errors.New("sfv: decimal overflow")
 	}
 
-	frac := 0
 	ch = s.peek()
 	if !isDigit(ch) {
 		// fractional part MUST NOT be empty.
 		return nil, s.errUnexpectedCharacter()
 	}
 	s.next()
-	frac = frac*10 + int(ch-'0')
+	frac := int(ch - '0')
 
 	ch = s.peek()
 	if !isDigit(ch) {
 		ret := float64(num) + float64(frac)/10
 		if neg {
-			ret *= -1
+			ret = -ret
 		}
 		return ret, nil
 	}
@@ -464,7 +463,7 @@ func (s *decodeState) decodeIntegerOrDecimal() (Value, error) {
 	if !isDigit(ch) {
 		ret := float64(num) + float64(frac)/100
 		if neg {
-			ret *= -1
+			ret = -ret
 		}
 		return ret, nil
 	}
@@ -475,7 +474,7 @@ func (s *decodeState) decodeIntegerOrDecimal() (Value, error) {
 	if !isDigit(ch) {
 		ret := float64(num) + float64(frac)/1000
 		if neg {
-			ret *= -1
+			ret = -ret
 		}
 		return ret, nil
 	}
@@ -627,7 +626,7 @@ func (s *decodeState) decodeDate() (Value, error) {
 		return nil, s.errUnexpectedCharacter()
 	}
 	if neg {
-		num *= -1
+		num = -num
 	}
 	return time.Unix(num, 0), nil
 }

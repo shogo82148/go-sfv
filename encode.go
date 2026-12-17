@@ -102,7 +102,7 @@ func (s *encodeState) encodeDecimal(v float64) error {
 	}
 
 	// write the sign
-	if v < 0 && i != 0 {
+	if i != 0 && math.Signbit(v) {
 		s.buf.WriteByte('-')
 	}
 
@@ -135,13 +135,11 @@ func (s *encodeState) encodeByteSequence(v []byte) error {
 	l := base64.StdEncoding.EncodedLen(len(v)) + 2
 	var b []byte
 	if ab, ok := any(&s.buf).(availableBuffer); ok {
+		// Grow guarantees that at least l bytes are available.
 		s.buf.Grow(l)
-		b = ab.AvailableBuffer()
-	}
-	if cap(b) < l {
-		b = make([]byte, l)
+		b = ab.AvailableBuffer()[:l]
 	} else {
-		b = b[:l]
+		b = make([]byte, l)
 	}
 
 	// encode the byte sequence as base64.
