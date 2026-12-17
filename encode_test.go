@@ -772,3 +772,42 @@ func BenchmarkEncodeDictionary(b *testing.B) {
 		}
 	}
 }
+
+func TestEncodeIntegers_zero(t *testing.T) {
+	for _, v := range []Value{uint(0), uint64(0)} {
+		val, err := EncodeItem(Item{Value: v})
+		if err != nil {
+			t.Errorf("%T(0): unexpected error: %v", v, err)
+			continue
+		}
+		if val != "0" {
+			t.Errorf("%T(0): want %q, got %q", v, "0", val)
+		}
+	}
+}
+
+func TestEncodeDecimals_rounding(t *testing.T) {
+	cases := []struct {
+		in   float64
+		want string
+	}{
+		// rounded up, because the fourth fractional digit is greater than 5.
+		{1.0006, "1.001"},
+		{-1.0006, "-1.001"},
+		// rounded down, because the fourth fractional digit is less than 5.
+		{1.0004, "1.0"},
+		// negative values that round to zero have no sign.
+		{-0.0004, "0.0"},
+		{math.Copysign(0, -1), "0.0"},
+	}
+	for _, c := range cases {
+		got, err := EncodeItem(Item{Value: c.in})
+		if err != nil {
+			t.Errorf("%v: unexpected error: %v", c.in, err)
+			continue
+		}
+		if got != c.want {
+			t.Errorf("%v: want %q, got %q", c.in, c.want, got)
+		}
+	}
+}
